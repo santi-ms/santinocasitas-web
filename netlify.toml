@@ -1,0 +1,20 @@
+# Sitio estático: no hay build, se publica la raíz del repo tal cual.
+[build]
+  publish = "."
+
+# Cache largo para los archivos con contenido estable.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+# El HTML siempre fresco, para que un deploy se vea al instante.
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

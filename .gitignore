@@ -1,0 +1,10 @@
+# Respaldos locales de imágenes originales (21 MB, no van al repo)
+_originales-no-subir/
+
+# Carpeta de arrastre manual: con deploy por Git ya no hace falta
+_publicar/
+
+# Basura del sistema
+Thumbs.db
+desktop.ini
+.DS_Store
