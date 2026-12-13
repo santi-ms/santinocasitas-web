@@ -414,17 +414,21 @@
         const descuentoPorNoche = hab.descuento_transferencia || 0;
         const descuento = descuentoPorNoche * n;
 
-        const sinDescuento = base + extraMascota;
-        // La reserva web se seña por transferencia (tipoPago más abajo), así
-        // que el descuento aplica siempre. El total que se muestra tiene que
-        // ser el que el sistema va a cobrar, y la seña salir de ese total.
-        const total = Math.max(0, sinDescuento - descuento);
+        // El total es el de lista. El descuento se gana pagando TODA la
+        // estadía por transferencia, y eso no se sabe al reservar: el huésped
+        // seña por transferencia y después puede llegar al hotel y pagar el
+        // saldo en efectivo o con tarjeta. Mostrar los dos y que elija.
+        const total = base + extraMascota;
+        const totalConTransferencia = Math.max(0, total - descuento);
+        const sena = Math.round(total * 0.5);
 
         return {
             n, mascota, base, extraMascota,
             porNoche, descuentoPorNoche, descuento,
-            sinDescuento, total,
-            sena: Math.round(total * 0.5),
+            total, totalConTransferencia,
+            sena,
+            saldo: Math.max(0, total - sena),
+            saldoConTransferencia: Math.max(0, totalConTransferencia - sena),
             entrada, salida, hab
         };
     }
@@ -448,13 +452,6 @@
             ]);
         }
 
-        if (t.descuento > 0) {
-            filas.push([
-                `Descuento por transferencia · ${pesos(t.descuentoPorNoche)} × ${t.n} ${t.n === 1 ? 'noche' : 'noches'}`,
-                `− ${pesos(t.descuento)}`
-            ]);
-        }
-
         $('#resumen-lista').innerHTML =
             filas.map(() => '<div class="resumen-fila"><dt></dt><dd></dd></div>').join('') +
             '<div class="resumen-total"><dt>Total de la estadía</dt><dd></dd></div>';
@@ -470,11 +467,17 @@
         // cosas eran distintas de lo que hace el sistema.
         let aviso = `Para confirmar se abona una seña de <strong class="sena"></strong> (50 %) por transferencia.`;
         if (t.descuento > 0) {
-            aviso += ` El descuento de <strong class="dto"></strong> ya está aplicado.`;
+            aviso += ` Después, el saldo de <strong class="saldo"></strong> ` +
+                     `queda en <strong class="saldo-dto"></strong> si también lo transferís: ` +
+                     `son <strong class="dto"></strong> de descuento por pagar toda la estadía por transferencia.`;
         }
         $('#resumen-sena').innerHTML = aviso;
         $('#resumen-sena .sena').textContent = pesos(t.sena);
-        if (t.descuento > 0) $('#resumen-sena .dto').textContent = pesos(t.descuento);
+        if (t.descuento > 0) {
+            $('#resumen-sena .saldo').textContent = pesos(t.saldo);
+            $('#resumen-sena .saldo-dto').textContent = pesos(t.saldoConTransferencia);
+            $('#resumen-sena .dto').textContent = pesos(t.descuento);
+        }
 
         resumen.classList.add('visible');
     }
