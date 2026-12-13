@@ -6,8 +6,12 @@
 
     const BACKEND = 'https://hotel-santino-backend-production.up.railway.app';
     const TELEFONO = '5493756444420';
-    const COSTO_MASCOTA = 7000;
-    const DESCUENTO_EFECTIVO = 10000;
+    // El cargo por mascota y el descuento por transferencia los decide el
+    // sistema de gestión y vienen en la respuesta de disponibilidad. Antes
+    // estaban escritos acá y quedaron viejos: la página prometía $7.000 de
+    // mascota por estadía cuando el sistema cobraba por noche, y un descuento
+    // de $10.000 en efectivo que el sistema no aplicaba.
+    const COSTO_MASCOTA_POR_DEFECTO = 10000;
 
     const SECCIONES = {
         inicio:       'Inicio',
@@ -341,8 +345,13 @@
             $('.detalle', label).textContent =
                 (esRecomendada ? 'Recomendada para tu grupo · ' : '') +
                 `${op.cantidad} disponible${op.cantidad === 1 ? '' : 's'}`;
-            $('.monto', label).textContent = pesos(op.precio * n);
-            $('small', label).textContent = `${pesos(op.precio)} × ${n} ${n === 1 ? 'noche' : 'noches'}`;
+            const totalOpcion = op.precio_total != null ? op.precio_total : op.precio * n;
+            $('.monto', label).textContent = pesos(totalOpcion);
+            $('small', label).textContent =
+                `${pesos(op.precio)} × ${n} ${n === 1 ? 'noche' : 'noches'}` +
+                (op.descuento_transferencia
+                    ? ` · ${pesos(op.precio_total_transferencia)} por transferencia`
+                    : '');
 
             const radio = $('input', label);
             radio.checked = marcar;
@@ -391,11 +400,33 @@
 
         const n = noches(entrada, salida);
         const mascota = $('#mascota').checked;
-        const base = hab.precio * n;
-        const extraMascota = mascota ? COSTO_MASCOTA : 0;
-        const total = base + extraMascota;
 
-        return { n, mascota, base, extraMascota, total, sena: Math.round(total * 0.5), entrada, salida, hab };
+        // El total lo manda ya sumado el sistema: cada noche puede valer
+        // distinto según cuánto hotel esté ocupado esa noche, así que
+        // multiplicar el promedio por las noches da otro número.
+        const base = hab.precio_total != null ? hab.precio_total : hab.precio * n;
+
+        const porNoche = hab.extra_mascota_por_noche != null
+            ? hab.extra_mascota_por_noche
+            : COSTO_MASCOTA_POR_DEFECTO;
+        const extraMascota = mascota ? porNoche * n : 0;
+
+        const descuentoPorNoche = hab.descuento_transferencia || 0;
+        const descuento = descuentoPorNoche * n;
+
+        const sinDescuento = base + extraMascota;
+        // La reserva web se seña por transferencia (tipoPago más abajo), así
+        // que el descuento aplica siempre. El total que se muestra tiene que
+        // ser el que el sistema va a cobrar, y la seña salir de ese total.
+        const total = Math.max(0, sinDescuento - descuento);
+
+        return {
+            n, mascota, base, extraMascota,
+            porNoche, descuentoPorNoche, descuento,
+            sinDescuento, total,
+            sena: Math.round(total * 0.5),
+            entrada, salida, hab
+        };
     }
 
     function actualizarResumen() {
@@ -410,7 +441,19 @@
             ['Noches', String(t.n)],
             [`${pesos(t.hab.precio)} × ${t.n} ${t.n === 1 ? 'noche' : 'noches'}`, pesos(t.base)]
         ];
-        if (t.mascota) filas.push(['Mascota', pesos(t.extraMascota)]);
+        if (t.mascota) {
+            filas.push([
+                `Mascota · ${pesos(t.porNoche)} × ${t.n} ${t.n === 1 ? 'noche' : 'noches'}`,
+                pesos(t.extraMascota)
+            ]);
+        }
+
+        if (t.descuento > 0) {
+            filas.push([
+                `Descuento por transferencia · ${pesos(t.descuentoPorNoche)} × ${t.n} ${t.n === 1 ? 'noche' : 'noches'}`,
+                `− ${pesos(t.descuento)}`
+            ]);
+        }
 
         $('#resumen-lista').innerHTML =
             filas.map(() => '<div class="resumen-fila"><dt></dt><dd></dd></div>').join('') +
@@ -422,11 +465,16 @@
         });
         $('#resumen-lista .resumen-total dd').textContent = pesos(t.total);
 
-        $('#resumen-sena').innerHTML =
-            `Para confirmar se abona una seña de <strong></strong> (50 %). ` +
-            `Pagando el total en efectivo o transferencia tenés <strong class="dto"></strong> de descuento.`;
-        $('#resumen-sena strong').textContent = pesos(t.sena);
-        $('#resumen-sena .dto').textContent = pesos(DESCUENTO_EFECTIVO);
+        // El descuento es por transferencia, por noche, y alcanza con señar.
+        // Antes decía "efectivo o transferencia" y "pagando el total": las dos
+        // cosas eran distintas de lo que hace el sistema.
+        let aviso = `Para confirmar se abona una seña de <strong class="sena"></strong> (50 %) por transferencia.`;
+        if (t.descuento > 0) {
+            aviso += ` El descuento de <strong class="dto"></strong> ya está aplicado.`;
+        }
+        $('#resumen-sena').innerHTML = aviso;
+        $('#resumen-sena .sena').textContent = pesos(t.sena);
+        if (t.descuento > 0) $('#resumen-sena .dto').textContent = pesos(t.descuento);
 
         resumen.classList.add('visible');
     }
