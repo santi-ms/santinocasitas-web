@@ -71,7 +71,10 @@ body, h1, h2, h3, h4, p, ul, ol, figure, blockquote {
     padding: 0;
 }
 
-ul { list-style: none; }
+/* También ol: las listas numeradas del sitio (pasos de reserva, "qué sigue")
+   dibujan su propio número en un círculo, así que el marcador nativo
+   aparecía duplicado y descolgado debajo. */
+ul, ol { list-style: none; }
 
 html { scroll-behavior: smooth; }
 
