@@ -7,8 +7,10 @@
 
     const BACKEND = 'https://hotel-santino-backend-production.up.railway.app';
     const TELEFONO = '5493756444420';
-    const COSTO_MASCOTA = 7000;
-    const DESCUENTO_EFECTIVO = 10000;
+    // El cargo por mascota y el descuento por transferencia los decide el
+    // sistema de gestión y vienen en la respuesta de disponibilidad.
+    // Este valor es solo el respaldo si la respuesta no trae el campo.
+    const COSTO_MASCOTA_POR_DEFECTO = 10000;
 
     /* Aviso de pocas habitaciones en los resultados:
        'siempre'               se muestra en toda búsqueda con lugar (pedido del hotel)
@@ -200,11 +202,21 @@
         return r.json();
     }
 
+    const costoMascota = (hab) => (hab && hab.extra_mascota_por_noche != null)
+        ? hab.extra_mascota_por_noche : COSTO_MASCOTA_POR_DEFECTO;
+
+    function pintarCostoMascota(monto) {
+        if (monto == null) return;
+        $$('[data-costo-mascota]').forEach(el => (el.textContent = pesos(monto)));
+    }
+
     async function cargarPrecios() {
         // Dos fechas distintas: si mañana está llena la habitación más barata, el "desde" no se infla
         const consultas = [1, 21].map(n => pedirDisponibilidad(sumarDias(hoy(), n), sumarDias(hoy(), n + 1), 1)
             .catch(() => null));
         const respuestas = await Promise.all(consultas);
+        const primera = respuestas.reduce((a, d) => a || ((d && d.habitaciones_disponibles) || [])[0], null);
+        if (primera) pintarCostoMascota(primera.extra_mascota_por_noche);
         const minimos = {};
         respuestas.forEach(datos => {
             ((datos && datos.habitaciones_disponibles) || []).forEach(h => {
@@ -326,15 +338,21 @@
         radio.type = 'radio';
         radio.name = 'habitacion';
         radio.checked = op === estado.elegida;
-        radio.addEventListener('change', () => { estado.elegida = op; actualizarResumen(); });
+        radio.addEventListener('change', () => { estado.elegida = op; pintarCostoMascota(costoMascota(op)); actualizarResumen(); });
 
         const datos = crear('span', 'tarifa-datos');
         datos.appendChild(crear('strong', '', `Hasta ${plural(op.capacidad, 'persona', 'personas')}`));
         if (op.ideal) datos.appendChild(crear('span', 'ideal', 'Ideal para tu grupo'));
 
         const precio = crear('span', 'tarifa-precio');
-        precio.appendChild(crear('strong', '', pesos(op.precio * n)));
-        precio.appendChild(crear('small', '', n === 1 ? 'por noche' : `${pesos(op.precio)} por noche`));
+        // Cada noche puede valer distinto: el total lo manda sumado el sistema
+        const total = op.precio_total != null ? op.precio_total : op.precio * n;
+        precio.appendChild(crear('strong', '', pesos(total)));
+        const varia = new Set((op.noches_detalle || []).map(d => d.precio)).size > 1;
+        precio.appendChild(crear('small', '', n === 1 ? 'por noche' : `${pesos(op.precio)} por noche${varia ? ' en promedio' : ''}`));
+        if (op.descuento_transferencia) {
+            precio.appendChild(crear('small', 'transf', `${pesos(op.precio_total_transferencia)} por transferencia`));
+        }
 
         fila.append(radio, datos, precio);
         return fila;
@@ -350,11 +368,12 @@
             const clave = `${h.tipo}|${h.capacidad}|${h.precio}`;
             if (!unicas.has(clave)) {
                 const ideal = !!rec && h.tipo === rec.tipo && h.capacidad === rec.capacidad && h.precio === rec.precio;
-                unicas.set(clave, { tipo: h.tipo, capacidad: h.capacidad, precio: h.precio, ideal: ideal });
+                unicas.set(clave, Object.assign({}, h, { ideal: ideal }));
             }
         });
         estado.opciones = Array.from(unicas.values()).sort((x, y) => x.precio - y.precio);
         estado.elegida = estado.opciones.find(o => o.ideal) || estado.opciones[0];
+        pintarCostoMascota(costoMascota(estado.elegida));
 
         const trozos = [cabeceraResultados(b)];
 
@@ -440,11 +459,19 @@
         if (!h || !b.entrada || !b.salida) return null;
         const n = noches(b.entrada, b.salida);
         const mascota = $('#mascota').checked;
-        const base = h.precio * n;
-        const extra = mascota ? COSTO_MASCOTA : 0;
+        const base = h.precio_total != null ? h.precio_total : h.precio * n;
+        const porNoche = costoMascota(h);
+        const extra = mascota ? porNoche * n : 0;
+        // El total es el de lista. El descuento se gana pagando TODA la estadía
+        // por transferencia, y eso no se sabe al reservar: se muestran los dos.
         const total = base + extra;
-        return { h: h, n: n, mascota: mascota, base: base, extra: extra, total: total,
-                 sena: Math.round(total * 0.5), entrada: b.entrada, salida: b.salida, huespedes: b.huespedes };
+        const descuento = (h.descuento_transferencia || 0) * n;
+        const sena = Math.round(total * 0.5);
+        return { h: h, n: n, mascota: mascota, porNoche: porNoche, base: base, extra: extra, total: total,
+                 descuento: descuento, sena: sena,
+                 saldo: Math.max(0, total - sena),
+                 saldoConTransferencia: Math.max(0, total - descuento - sena),
+                 entrada: b.entrada, salida: b.salida, huespedes: b.huespedes };
     }
 
     function linea(dt, dd) {
@@ -470,10 +497,15 @@
             linea('Huéspedes', String(t.huespedes)),
             linea(`${pesos(t.h.precio)} × ${plural(t.n, 'noche', 'noches')}`, pesos(t.base))
         ];
-        if (t.mascota) lineas.push(linea('Mascota', pesos(t.extra)));
+        if (t.mascota) lineas.push(linea(`Mascota · ${pesos(t.porNoche)} × ${t.n}`, pesos(t.extra)));
         $('#t-lineas').replaceChildren(...lineas);
         $('#t-total strong').textContent = pesos(t.total);
-        $('#t-sena').textContent = `Seña para confirmar: ${pesos(t.sena)}`;
+        let aviso = `Seña para confirmar: ${pesos(t.sena)}.`;
+        if (t.descuento > 0) {
+            aviso += ` El saldo de ${pesos(t.saldo)} queda en ${pesos(t.saldoConTransferencia)} si también lo transferís: ` +
+                     `son ${pesos(t.descuento)} de descuento por pagar toda la estadía por transferencia.`;
+        }
+        $('#t-sena').textContent = aviso;
         $('#acciones-total strong').textContent = pesos(t.total);
     }
 

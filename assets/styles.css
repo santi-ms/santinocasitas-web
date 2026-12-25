@@ -345,7 +345,8 @@ h3 { font-size: 1.35rem; }
 .ideal { display: inline-block; margin-top: .2rem; font-size: .75rem; font-weight: 700; padding: .1rem .55rem; border-radius: 999px; background: var(--sol); color: var(--tinta); }
 .tarifa-precio { flex: none; text-align: right; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .tarifa-precio strong { display: block; font-size: 1.2rem; }
-.tarifa-precio small { font-size: .8rem; color: var(--tinta-3); }
+.tarifa-precio small { display: block; font-size: .8rem; color: var(--tinta-3); }
+.tarifa-precio small.transf { color: var(--musgo); font-weight: 700; }
 .mas summary { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: .5rem; border-top: 1px solid var(--linea); cursor: pointer; font-weight: 700; font-size: .92rem; color: var(--musgo); list-style: none; }
 .mas summary::-webkit-details-marker { display: none; }
 .mas[open] summary { display: none; }
@@ -545,7 +546,11 @@ h3 { font-size: 1.35rem; }
     .tipo-cabecera { grid-template-columns: minmax(0, 1fr); }
     .tipo-cabecera img { height: 130px; min-height: 0; }
     .tipo-texto { padding: .9rem 1rem; }
-    .tarifa { padding: .9rem 1rem; gap: .75rem; }
+    /* Total a la derecha y el detalle debajo, a lo ancho: en columna pisaba el texto */
+    .tarifa { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: .2rem .75rem; padding: .9rem 1rem; }
+    .tarifa-precio { display: contents; }
+    .tarifa-precio strong { grid-column: 3; grid-row: 1; align-self: center; white-space: nowrap; }
+    .tarifa-precio small { grid-column: 2 / -1; text-align: left; }
     .fecha-valor { font-size: 1.02rem; }
 }
 

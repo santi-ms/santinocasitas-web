@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="assets/styles.css?v=3">
+<link rel="stylesheet" href="assets/styles.css?v=4">
 
 <!-- Antes de pintar: marca que hay JS y qué vista corresponde, para que no parpadee.
      Sin JavaScript la página queda como un scroll largo y sigue sirviendo. -->
@@ -223,7 +223,7 @@
         <i class="fa-solid fa-paw" aria-hidden="true"></i>
         <div>
           <h3>¿Venís con tu mascota?</h3>
-          <p>Aceptamos mascotas pequeñas con un cargo de $ 7.000 por estadía. Traé su camita y su correa; no pueden entrar al restaurante. La administración se reserva el derecho de admisión.</p>
+          <p>Aceptamos mascotas pequeñas con un cargo de <span data-costo-mascota>$ 10.000</span> por noche. Traé su camita y su correa; no pueden entrar al restaurante. La administración se reserva el derecho de admisión.</p>
         </div>
       </aside>
     </div>
@@ -345,7 +345,8 @@
           <details>
             <summary>Formas de pago</summary>
             <div>
-              <p>Efectivo y transferencia bancaria. La seña del 50 % confirma la reserva, y abonando el total en efectivo o transferencia hay $ 10.000 de descuento.</p>
+              <p>Aceptamos efectivo y transferencia bancaria. La seña del 50 % confirma la reserva.</p>
+              <p>Pagando <strong>toda la estadía</strong> por transferencia hay un descuento por cada noche. Si señás por transferencia pero abonás el saldo en efectivo o con tarjeta, no corresponde. El monto lo ves al elegir la habitación.</p>
               <p>Los datos para transferir se muestran al confirmar la reserva. <strong>Verificá siempre el alias con nosotros por WhatsApp antes de transferir.</strong></p>
             </div>
           </details>
@@ -410,7 +411,7 @@
         <div class="panel" data-paso="2">
           <div id="resultado" aria-live="polite"></div>
           <label class="interruptor" id="fila-mascota">
-            <span><strong>Viajo con una mascota pequeña</strong><small>Suma $ 7.000. Traé camita y correa; no entra al restaurante.</small></span>
+            <span><strong>Viajo con una mascota pequeña</strong><small>Suma <span data-costo-mascota>$ 10.000</span> por noche. Traé camita y correa; no entra al restaurante.</small></span>
             <input type="checkbox" id="mascota">
           </label>
         </div>
@@ -446,7 +447,7 @@
       <p class="ticket-sena" id="t-sena" hidden></p>
       <ul class="ticket-notas">
         <li><i class="fa-solid fa-check" aria-hidden="true"></i> Se confirma con una seña del 50 %</li>
-        <li><i class="fa-solid fa-check" aria-hidden="true"></i> $ 10.000 de descuento pagando todo en efectivo o transferencia</li>
+        <li><i class="fa-solid fa-check" aria-hidden="true"></i> Descuento pagando toda la estadía por transferencia</li>
       </ul>
     </aside>
   </div>
@@ -532,6 +533,6 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="assets/app.js?v=3" defer></script>
+<script src="assets/app.js?v=4" defer></script>
 </body>
 </html>
