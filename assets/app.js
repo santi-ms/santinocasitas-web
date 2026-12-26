@@ -490,6 +490,10 @@
         $('#t-total').hidden = !t;
         $('#t-sena').hidden = !t;
         $('#acciones-total').hidden = !t || estado.paso === 1;
+        const hayDescuento = !!t && t.descuento > 0;
+        $('#t-transf').hidden = !hayDescuento;
+        $('#acciones-transf').hidden = !hayDescuento;
+        $('#t-nota-desc').hidden = !!t;
         if (!t) { $('#t-lineas').textContent = ''; return; }
 
         const lineas = [
@@ -500,11 +504,15 @@
         if (t.mascota) lineas.push(linea(`Mascota · ${pesos(t.porNoche)} × ${t.n}`, pesos(t.extra)));
         $('#t-lineas').replaceChildren(...lineas);
         $('#t-total strong').textContent = pesos(t.total);
-        let aviso = `Seña para confirmar: ${pesos(t.sena)}.`;
-        if (t.descuento > 0) {
-            aviso += ` El saldo de ${pesos(t.saldo)} queda en ${pesos(t.saldoConTransferencia)} si también lo transferís: ` +
-                     `son ${pesos(t.descuento)} de descuento por pagar toda la estadía por transferencia.`;
+        let aviso = `Seña para confirmar: ${pesos(t.sena)}. Saldo: ${pesos(t.saldo)}`;
+        if (hayDescuento) {
+            const conTransferencia = t.total - t.descuento;
+            $('#t-transf strong').textContent = pesos(conTransferencia);
+            $('#t-transf .ahorro').textContent = `Ahorrás ${pesos(t.descuento)}`;
+            $('#acciones-transf').textContent = `${pesos(conTransferencia)} transf.`;
+            aviso += `, o ${pesos(t.saldoConTransferencia)} si también lo transferís`;
         }
+        aviso += '.';
         $('#t-sena').textContent = aviso;
         $('#acciones-total strong').textContent = pesos(t.total);
     }
@@ -618,6 +626,8 @@
         ultimaReserva = { codigo: codigo, t: t };
         $('#numero-confirmacion').textContent = codigo;
         $('#monto-sena').textContent = pesos(t.sena);
+        $('#modal-transf').hidden = !(t.descuento > 0);
+        $('#modal-transf span').textContent = `Si el saldo también lo transferís, pagás ${pesos(t.saldoConTransferencia)} en vez de ${pesos(t.saldo)}.`;
         abrirDialogo($('#modal'), $('#modal-cerrar'));
     }
 

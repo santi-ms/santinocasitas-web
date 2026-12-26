@@ -31,7 +31,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="stylesheet" href="assets/styles.css?v=4">
+<link rel="stylesheet" href="assets/styles.css?v=5">
 
 <!-- Antes de pintar: marca que hay JS y qué vista corresponde, para que no parpadee.
      Sin JavaScript la página queda como un scroll largo y sigue sirviendo. -->
@@ -429,7 +429,7 @@
 
         <div class="acciones">
           <button type="button" class="boton-atras" id="boton-atras" aria-label="Volver al paso anterior" hidden><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></button>
-          <p class="acciones-total" id="acciones-total" hidden><span>Total</span><strong></strong></p>
+          <p class="acciones-total" id="acciones-total" hidden><span>Total</span><strong></strong><small id="acciones-transf" hidden></small></p>
           <button type="submit" class="boton boton-sol" id="boton-principal">Ver disponibilidad <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
         </div>
       </form>
@@ -444,10 +444,15 @@
       <dl class="ticket-lineas" id="t-lineas"></dl>
       <p class="ticket-vacio" id="t-vacio">Elegí fechas y habitación para ver el precio.</p>
       <div class="ticket-total" id="t-total" hidden><span>Total</span><strong></strong></div>
+      <div class="ticket-transf" id="t-transf" hidden>
+        <p><i class="fa-solid fa-money-bill-transfer" aria-hidden="true"></i> Pagando todo por transferencia</p>
+        <strong></strong>
+        <span class="ahorro"></span>
+      </div>
       <p class="ticket-sena" id="t-sena" hidden></p>
       <ul class="ticket-notas">
         <li><i class="fa-solid fa-check" aria-hidden="true"></i> Se confirma con una seña del 50 %</li>
-        <li><i class="fa-solid fa-check" aria-hidden="true"></i> Descuento pagando toda la estadía por transferencia</li>
+        <li id="t-nota-desc"><i class="fa-solid fa-check" aria-hidden="true"></i> Descuento pagando toda la estadía por transferencia</li>
       </ul>
     </aside>
   </div>
@@ -510,6 +515,7 @@
         <span>Seña a transferir (50 %)</span>
         <strong id="monto-sena"></strong>
       </div>
+      <p class="modal-transf" id="modal-transf" hidden><i class="fa-solid fa-money-bill-transfer" aria-hidden="true"></i><span></span></p>
       <dl class="datos-pago">
         <div><dt>Alias</dt><dd>santinocasitas</dd></div>
         <div><dt>Banco</dt><dd>Mercado Pago</dd></div>
@@ -533,6 +539,6 @@
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
-<script src="assets/app.js?v=4" defer></script>
+<script src="assets/app.js?v=5" defer></script>
 </body>
 </html>
